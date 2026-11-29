@@ -7,10 +7,21 @@ properties([
 ])
 
 def IP_PROD = '192.168.56.54'
+def IP_AGH = '192.168.56.55'
 def NAZWA_PORTALU = 'www.wojak.lan'
 
 node('agent_wojak') {
     def bledy = []
+
+    stage('Portal na PROD (nazwa)') {
+        // Nazwa rozwiązywana przez AdGuard Home - pierwszy serwer DNS na AGENT
+        sprawdz(bledy, "Portal PROD: GET http://${NAZWA_PORTALU}/ zwraca kod 200") {
+            kodHttp("http://${NAZWA_PORTALU}/") == '200'
+        }
+        sprawdz(bledy, "Portal PROD: GET http://${NAZWA_PORTALU}/health zwraca OK") {
+            pobierz("http://${NAZWA_PORTALU}/health") == 'OK'
+        }
+    }
 
     stage('Portal na PROD (adres IP)') {
         // Sprawdzenie po adresie IP pozwala odróżnić awarię portalu od awarii rozwiązywania nazw
@@ -25,6 +36,13 @@ node('agent_wojak') {
     stage('Serwer DNS na PROD') {
         sprawdz(bledy, "BIND PROD: rekord A ${NAZWA_PORTALU} = ${IP_PROD}") {
             zapytanieDns(IP_PROD, NAZWA_PORTALU) == IP_PROD
+        }
+    }
+
+    stage('AdGuard Home na AGH') {
+        // Pełna ścieżka: AdGuard Home -> BIND na PROD
+        sprawdz(bledy, "AdGuard Home AGH: rekord A ${NAZWA_PORTALU} = ${IP_PROD}") {
+            zapytanieDns(IP_AGH, NAZWA_PORTALU) == IP_PROD
         }
     }
 
